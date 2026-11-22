@@ -2,6 +2,7 @@ import os
 from openai import OpenAI
 from dotenv import load_dotenv
 from typing import List, Dict
+from urllib.parse import urlsplit
 
 # 加载 .env 文件中的环境变量
 load_dotenv()
@@ -16,10 +17,15 @@ class HelloAgentsLLM:
         初始化客户端。优先使用传入参数，如果未提供，则从环境变量加载。
         """
         self.model = model or os.getenv("LLM_MODEL_ID")
-        apiKey = apiKey or os.getenv("LLM_API_KEY")
         baseUrl = baseUrl or os.getenv("LLM_BASE_URL")
         timeout = timeout or int(os.getenv("LLM_TIMEOUT", 60))
-        
+
+        self._is_deepseek = bool(baseUrl and urlsplit(baseUrl).hostname == "api.deepseek.com")
+        key_name = "DEEPSEEK_API_KEY" if self._is_deepseek else "LLM_API_KEY"
+        apiKey = apiKey or os.getenv(key_name)
+        if self._is_deepseek and not apiKey:
+            raise ValueError("请先设置 DEEPSEEK_API_KEY，再调用 DeepSeek API。")
+
         if not all([self.model, apiKey, baseUrl]):
             raise ValueError("模型ID、API密钥和服务地址必须被提供或在.env文件中定义。")
 
@@ -36,8 +42,9 @@ class HelloAgentsLLM:
                 messages=messages,
                 temperature=temperature,
                 stream=True,
+                extra_body={"thinking": {"type": "disabled"}} if self._is_deepseek else None,
             )
-            
+
             # 处理流式响应
             print("✅ 大语言模型响应成功:")
             collected_content = []
@@ -58,12 +65,12 @@ class HelloAgentsLLM:
 if __name__ == '__main__':
     try:
         llmClient = HelloAgentsLLM()
-        
+
         exampleMessages = [
             {"role": "system", "content": "You are a helpful assistant that writes Python code."},
             {"role": "user", "content": "写一个快速排序算法"}
         ]
-        
+
         print("--- 调用LLM ---")
         responseText = llmClient.think(exampleMessages)
         if responseText:

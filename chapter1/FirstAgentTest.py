@@ -129,7 +129,8 @@ class OpenAICompatibleClient:
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
-                stream=False
+                stream=False,
+                extra_body={"thinking": {"type": "disabled"}},
             )
             answer = response.choices[0].message.content
             print("大语言模型响应成功。")
@@ -141,10 +142,12 @@ class OpenAICompatibleClient:
 import re
 
 # --- 1. 配置LLM客户端 ---
-# 请根据您使用的服务，将这里替换成对应的凭证和地址
-API_KEY = os.environ["LLM_API_KEY"]
-BASE_URL = "https://aihubmix.com/v1"
-MODEL_ID = "coding-glm-4.7-free"
+# 使用 DeepSeek 官方 API，密钥从当前环境读取。
+API_KEY = os.getenv("DEEPSEEK_API_KEY")
+if not API_KEY:
+    raise ValueError("请先设置 DEEPSEEK_API_KEY，再调用 DeepSeek API。")
+BASE_URL = "https://api.deepseek.com"
+MODEL_ID = "deepseek-flash"
 
 llm = OpenAICompatibleClient(
     model=MODEL_ID,
