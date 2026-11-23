@@ -1,0 +1,5 @@
+agentscope==1.0.2
+# AgentScope 1.0.2 导入了 MCP 2.0 已移除的客户端函数。
+mcp>=1.13,<2
+# AgentScope 1.0.2 的评测模块在导入时需要 tqdm，但安装包未声明它。
+tqdm
