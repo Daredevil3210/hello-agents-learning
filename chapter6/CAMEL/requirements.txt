@@ -1,0 +1,4 @@
+# CAMEL 0.2.75 支持 Python 3.10–3.12，使用 MCP 1.x 的 FastMCP 接口。
+camel-ai==0.2.75
+mcp<2
+python-dotenv
