@@ -1,6 +1,6 @@
 # Hello Agents 学习记录
 
-已学完《Hello Agents》第 1–7 章。仓库收录课程示例、个人练习和实验脚本。第 7 章用 HelloAgents 框架接入 DeepSeek，从流式对话开始，练习工具调用、任务规划和反思。
+已学完《Hello Agents》第 1–7 章。**第 8 章学习中**，当前在练习记忆的写入、检索、遗忘和整合。仓库收录课程示例、个人练习和实验脚本。
 
 - 第 1 章：初识智能体，练习天气查询、工具调用和第一个智能体。
 - 第 2 章：ELIZA 规则匹配示例。
@@ -9,6 +9,7 @@
 - 第 5 章：用扣子搭建每日 AI 简报，配置 RSS、GitHub 和 arXiv 插件的数据输入，并为虎嗅 RSS 设置超时回退。
 - 第 6 章实践 AutoGen 软件开发团队、AgentScope 三国狼人杀、CAMEL 双角色协作写作和 LangGraph 搜索助手。四个示例都接入 DeepSeek 官方 API。
 - [第 7 章](#第-7-章学习索引) 在 HelloAgents 中封装模型客户端，扩展 SimpleAgent 和 ReActAgent，注册计算器与搜索工具，并运行规划执行和反思示例。
+- [第 8 章](#第-8-章记忆系统) 通过 `MemoryTool` 操作四类记忆，比较它们如何筛选候选记录、计算相关性和排序。
 
 ## 第 4 章学习索引
 
@@ -41,6 +42,29 @@
 | 推理与行动 | [MyReActAgent](chapter7/my_react_agent.py) · [运行示例](chapter7/test_react_agent.py) | 解析 `Action`，执行工具，把 `Observation` 加入下一轮提示词，遇到 `Finish` 时返回答案。 |
 | 工具注册 | [计算器](chapter7/my_calculator_tool.py) · [计算示例](chapter7/test_my_calculator.py) · [搜索工具](chapter7/my_advanced_search.py) · [搜索示例](chapter7/test_advanced_search.py) | 用 `ToolRegistry` 注册函数，按名称调用。搜索工具依次尝试已配置的搜索源。 |
 | 规划与反思 | [PlanAndSolveAgent](chapter7/test_plan_solve_agent.py) · [ReflectionAgent](chapter7/test_reflection_agent.py) | 用框架内置的两个 Agent 分别练习分步解题和根据反馈修改初稿。 |
+
+## 第 8 章记忆系统
+
+**学习中**。第一次运行建议从 [03 工作记忆](chapter8/03_WorkingMemory_Implementation.py) 开始。它只启用工作记忆，可以直接观察容量限制、检索排序和过期清理。[运行步骤](#运行第-8-章记忆示例)
+
+| 示例 | 可以观察什么 |
+| --- | --- |
+| [01 基础操作](chapter8/01_MemoryTool_Basic_Operations.py) | 写入四类记忆，按关键词、类型和重要性检索，再查看摘要和统计。 |
+| [02 记忆系统架构](chapter8/02_MemoryTool_Architecture.py) | 跟踪 `MemoryTool` 如何把操作交给 `MemoryManager`，以及如何选择启用的记忆类型。 |
+| [03 工作记忆](chapter8/03_WorkingMemory_Implementation.py) | 改变查询词，观察 TF-IDF、关键词匹配、时间衰减和重要性对结果的影响。 |
+| [06 记忆整合](chapter8/06_Memory_Consolidation_Demo.py) | 调整重要性阈值，比较整合前后的工作记忆和情景记忆。 |
+| [09 四类记忆](chapter8/09_Memory_Types_Deep_Dive.py) | 分别创建四类记忆，比较检索过程。图像和音频部分使用模拟数据。 |
+
+### 四类记忆如何检索
+
+以“我昨天看过的那张架构图”为例，时间、知识和媒体内容分别提供了不同的检索线索。
+
+| 记忆类型 | 记录示例 | 检索方式 |
+| --- | --- | --- |
+| 工作记忆 | 正在讨论图里的向量数据库 | 结合 TF-IDF 和关键词匹配，再按时间与重要性调整分数。 |
+| 情景记忆 | 昨天在一次学习会话中查看架构图 | SQLite 筛选时间和重要性条件，Qdrant 召回语义相近的记录，再按 ID 和会话条件过滤。 |
+| 语义记忆 | Qdrant 用于向量检索，Neo4j 存储实体关系 | 合并向量检索和图检索的结果，按两路得分和记忆重要性排序。 |
+| 感知记忆 | 架构图的图像或文字描述 | 按模态选择编码器和向量集合，再结合相似度、时间和重要性排序。文字搜图需要对齐的图文编码器。 |
 
 学习快照见 [GitHub Releases](https://github.com/Daredevil3210/hello-agents-learning/releases)。
 
@@ -91,6 +115,23 @@ py -3.13 -m venv .venv
 将最后一行的 `my_main.py` 换成表中的示例脚本即可运行对应练习。多个 `test_*.py` 脚本会调用真实模型，可能产生 API 费用。
 
 运行 `test_advanced_search.py` 时，按需安装 `tavily-python` 并设置 `TAVILY_API_KEY`，或安装 `google-search-results` 并设置 `SERPAPI_API_KEY`。基础对话无需搜索密钥。
+
+### 运行第 8 章记忆示例
+
+第 8 章使用 `hello-agents==0.2.9`。从仓库根目录打开 PowerShell，创建本章独立环境，先运行仅使用内存的示例 03。
+
+```powershell
+Set-Location chapter8
+py -3.13 -m venv .venv
+& ./.venv/Scripts/python.exe -m pip install "hello-agents[memory]==0.2.9" "qdrant-client==1.15.1"
+& ./.venv/Scripts/python.exe -X utf8 03_WorkingMemory_Implementation.py
+```
+
+其余四个示例还会初始化向量存储和图数据库。本地验证使用 Qdrant 1.15.5、Neo4j Community 5.26.35 和 1024 维的 Qwen3-Embedding 0.6B。配置时请让向量集合的维度与模型输出一致。
+
+- 在本机环境变量或 `chapter8/.env` 中设置 `QDRANT_URL`、`NEO4J_URI`、`NEO4J_USERNAME` 和 `NEO4J_PASSWORD`。Qdrant 开启认证时还需设置 `QDRANT_API_KEY`。
+- 使用 Ollama 的 OpenAI 兼容接口时，框架 0.2.9 通过 `EMBED_MODEL_TYPE=dashscope` 选择 REST 适配器。将 `EMBED_BASE_URL` 指向本地接口的 `/v1` 地址，`EMBED_MODEL_NAME` 填写本地模型名，`QDRANT_VECTOR_SIZE` 填写实际维度。
+- 语义记忆使用 spaCy 提取实体。可在本章环境中安装 `zh_core_web_sm` 和 `en_core_web_sm`。密钥、数据库和服务文件只保存在本机。
 
 ## 来源和许可
 

@@ -1,0 +1,5 @@
+.env*
+.services/
+.venv/
+__pycache__/
+memory_data/
