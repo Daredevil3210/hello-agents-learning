@@ -1,6 +1,6 @@
 # Hello Agents 学习记录
 
-已学完《Hello Agents》第 1–7 章。**第 8 章学习中**，当前在练习记忆的写入、检索、遗忘和整合。仓库收录课程示例、个人练习和实验脚本。
+已学完《Hello Agents》第 1–7 章。**第 8 章学习中**，当前学习记忆系统与检索增强生成（RAG），包括四类记忆、文档入库、MQE 与 HyDE 检索策略。仓库收录课程示例、个人练习和实验脚本。
 
 - 第 1 章：初识智能体，练习天气查询、工具调用和第一个智能体。
 - 第 2 章：ELIZA 规则匹配示例。
@@ -9,7 +9,7 @@
 - 第 5 章：用扣子搭建每日 AI 简报，配置 RSS、GitHub 和 arXiv 插件的数据输入，并为虎嗅 RSS 设置超时回退。
 - 第 6 章实践 AutoGen 软件开发团队、AgentScope 三国狼人杀、CAMEL 双角色协作写作和 LangGraph 搜索助手。四个示例都接入 DeepSeek 官方 API。
 - [第 7 章](#第-7-章学习索引) 在 HelloAgents 中封装模型客户端，扩展 SimpleAgent 和 ReActAgent，注册计算器与搜索工具，并运行规划执行和反思示例。
-- [第 8 章](#第-8-章记忆系统) 通过 `MemoryTool` 操作四类记忆，比较它们如何筛选候选记录、计算相关性和排序。
+- 第 8 章学习中。[记忆系统](#第-8-章记忆系统) 对比四类记忆的检索与整合，[RAG](#第-8-章-rag-检索增强生成) 学习文档处理、向量索引和高级检索。
 
 ## 第 4 章学习索引
 
@@ -65,6 +65,26 @@
 | 情景记忆 | 昨天在一次学习会话中查看架构图 | SQLite 筛选时间和重要性条件，Qdrant 召回语义相近的记录，再按 ID 和会话条件过滤。 |
 | 语义记忆 | Qdrant 用于向量检索，Neo4j 存储实体关系 | 合并向量检索和图检索的结果，按两路得分和记忆重要性排序。 |
 | 感知记忆 | 架构图的图像或文字描述 | 按模态选择编码器和向量集合，再结合相似度、时间和重要性排序。文字搜图需要对齐的图文编码器。 |
+
+## 第 8 章 RAG 检索增强生成
+
+**学习中**。当前学习到 MQE 多查询扩展和 HyDE 假设性文档嵌入。本章还收录了完整管道、工具集成与文档问答助手，供后续练习。
+
+| 示例 | 可以观察什么 |
+| --- | --- |
+| [04 MarkItDown 处理管道](chapter8/04_RAGTool_MarkItDown_Pipeline.py) | 将不同格式的文档转为 Markdown，按标题和段落切分，再对文本块进行向量化。 |
+| [05 高级检索](chapter8/05_RAGTool_Advanced_Search.py) | 比较基础检索、MQE、HyDE 及两者结合的检索策略。 |
+| [07 智能问答](chapter8/07_RAGTool_Intelligent_QA.py) | 从检索结果构建上下文，观察答案、提示词设计和引用。 |
+| [08 Agent 工具集成](chapter8/08_Agent_Tool_Integration.py) | 注册 MemoryTool 与 RAGTool，通过 Agent 协调记忆和知识库工具。 |
+| [10 完整 RAG 管道](chapter8/10_RAG_Pipeline_Complete.py) | 从文档摄取、分块和索引到高级检索、问答和性能分析。 |
+| [11 文档问答助手](chapter8/11_Q%26A_Assistant.py) | Gradio PDF 学习助手，结合文档检索、学习笔记、记忆回顾和报告生成。 |
+
+### RAG 入库与查询
+
+- 文档入库依次完成格式转换、标题与段落切分、带重叠的 Token 分块、Embedding 和 Qdrant 向量索引。文本块的标题路径和字符位置可作为元数据。
+- 基础查询以问题向量在 Qdrant 中召回相关片段。
+- MQE（Multi-Query Expansion）使用 LLM 生成多种语义等价或互补的查询，分别召回相关片段，合并去重后排序。
+- HyDE（Hypothetical Document Embeddings）使用 LLM 生成假设性答案，将它编码为向量以匹配真实文档。实际回答以知识库召回的内容为依据。
 
 学习快照见 [GitHub Releases](https://github.com/Daredevil3210/hello-agents-learning/releases)。
 
@@ -132,6 +152,26 @@ py -3.13 -m venv .venv
 - 在本机环境变量或 `chapter8/.env` 中设置 `QDRANT_URL`、`NEO4J_URI`、`NEO4J_USERNAME` 和 `NEO4J_PASSWORD`。Qdrant 开启认证时还需设置 `QDRANT_API_KEY`。
 - 使用 Ollama 的 OpenAI 兼容接口时，框架 0.2.9 通过 `EMBED_MODEL_TYPE=dashscope` 选择 REST 适配器。将 `EMBED_BASE_URL` 指向本地接口的 `/v1` 地址，`EMBED_MODEL_NAME` 填写本地模型名，`QDRANT_VECTOR_SIZE` 填写实际维度。
 - 语义记忆使用 spaCy 提取实体。可在本章环境中安装 `zh_core_web_sm` 和 `en_core_web_sm`。密钥、数据库和服务文件只保存在本机。
+
+### 运行第 8 章 RAG 示例
+
+继续使用本章独立环境。以下命令在前述 chapter8 目录中执行，安装本地 Ollama 嵌入服务方案所需的文档解析依赖与 Gradio。
+
+```powershell
+& ./.venv/Scripts/python.exe -m pip install "hello-agents[memory]==0.2.9" "qdrant-client==1.15.1" "markitdown[pdf,docx,pptx,xls,xlsx]==0.1.10" pypdf pdfminer.six "gradio==4.44.1" "gradio-client==1.3.0" "huggingface-hub==0.36.2"
+& ./.venv/Scripts/python.exe -X utf8 04_RAGTool_MarkItDown_Pipeline.py
+& ./.venv/Scripts/python.exe -X utf8 05_RAGTool_Advanced_Search.py
+```
+
+在本机 chapter8/.env 中配置 LLM_MODEL_ID（DeepSeek 模型名）、LLM_BASE_URL（DeepSeek API 地址）、LLM_API_KEY（模型密钥），并沿用本章的 Qdrant 与嵌入模型配置。08 和 11 同时使用记忆系统，还需要配置 Neo4j。Embedding 的向量维度必须与 Qdrant 集合维度一致。高级检索和问答调用 LLM 时可能产生 API 费用。如果改用 sentence-transformers 本地嵌入模型，还需安装相应模型依赖。
+
+运行 11 时，使用带引号的文件名。
+
+```powershell
+& ./.venv/Scripts/python.exe -X utf8 "11_Q&A_Assistant.py"
+```
+
+浏览器访问 http://127.0.0.1:7860 可体验 PDF 问答、笔记与学习报告。知识库目录、上传文件生成的内容和报告仅保存在本机，相关路径已加入 Git 忽略规则。
 
 ## 来源和许可
 

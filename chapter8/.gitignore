@@ -3,3 +3,12 @@
 .venv/
 __pycache__/
 memory_data/
+
+# RAG 生成的知识库与学习报告
+knowledge_base/
+demo_rag_kb/
+advanced_search_kb/
+qa_demo_kb/
+agent_integration_kb/
+rag_pipeline_kb/
+learning_report_*.json
