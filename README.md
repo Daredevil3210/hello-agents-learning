@@ -1,6 +1,6 @@
 # Hello Agents 学习记录
 
-已学完《Hello Agents》第 1–7 章。**第 8 章学习中**，当前学习记忆系统与检索增强生成（RAG），包括四类记忆、文档入库、MQE 与 HyDE 检索策略。仓库收录课程示例、个人练习和实验脚本。
+已学完《Hello Agents》第 1–8 章。**第 9 章学习中**，当前学习上下文工程中的 ContextBuilder，包括上下文收集、筛选、结构化与压缩。仓库收录课程示例、个人练习和实验脚本。
 
 - 第 1 章：初识智能体，练习天气查询、工具调用和第一个智能体。
 - 第 2 章：ELIZA 规则匹配示例。
@@ -9,7 +9,8 @@
 - 第 5 章：用扣子搭建每日 AI 简报，配置 RSS、GitHub 和 arXiv 插件的数据输入，并为虎嗅 RSS 设置超时回退。
 - 第 6 章实践 AutoGen 软件开发团队、AgentScope 三国狼人杀、CAMEL 双角色协作写作和 LangGraph 搜索助手。四个示例都接入 DeepSeek 官方 API。
 - [第 7 章](#第-7-章学习索引) 在 HelloAgents 中封装模型客户端，扩展 SimpleAgent 和 ReActAgent，注册计算器与搜索工具，并运行规划执行和反思示例。
-- 第 8 章学习中。[记忆系统](#第-8-章记忆系统) 对比四类记忆的检索与整合，[RAG](#第-8-章-rag-检索增强生成) 学习文档处理、向量索引和高级检索。
+- 第 8 章已完成。[记忆系统](#第-8-章记忆系统) 对比四类记忆的检索与整合，[RAG](#第-8-章-rag-检索增强生成) 学习文档处理、向量索引和高级检索，完成 PDF 学习助手实践。
+- [第 9 章](#第-9-章上下文工程) 学习中。通过 ContextBuilder 将系统指令、任务、记忆、文档检索结果和对话历史组成上下文。
 
 ## 第 4 章学习索引
 
@@ -45,7 +46,7 @@
 
 ## 第 8 章记忆系统
 
-**学习中**。第一次运行建议从 [03 工作记忆](chapter8/03_WorkingMemory_Implementation.py) 开始。它只启用工作记忆，可以直接观察容量限制、检索排序和过期清理。[运行步骤](#运行第-8-章记忆示例)
+**已完成**。第一次运行建议从 [03 工作记忆](chapter8/03_WorkingMemory_Implementation.py) 开始。它只启用工作记忆，可以直接观察容量限制、检索排序和过期清理。[运行步骤](#运行第-8-章记忆示例)
 
 | 示例 | 可以观察什么 |
 | --- | --- |
@@ -68,7 +69,7 @@
 
 ## 第 8 章 RAG 检索增强生成
 
-**学习中**。当前学习到 MQE 多查询扩展和 HyDE 假设性文档嵌入。本章还收录了完整管道、工具集成与文档问答助手，供后续练习。
+**已完成**。涵盖文档入库、MQE 多查询扩展、HyDE 假设性文档嵌入、智能问答、记忆工具集成与 Gradio 文档问答助手。
 
 | 示例 | 可以观察什么 |
 | --- | --- |
@@ -85,6 +86,28 @@
 - 基础查询以问题向量在 Qdrant 中召回相关片段。
 - MQE（Multi-Query Expansion）使用 LLM 生成多种语义等价或互补的查询，分别召回相关片段，合并去重后排序。
 - HyDE（Hypothetical Document Embeddings）使用 LLM 生成假设性答案，将它编码为向量以匹配真实文档。实际回答以知识库召回的内容为依据。
+
+8.4 节的 PDF 学习助手另有独立实践仓库，包含完整启动配置、界面截图和兼容依赖版本。[pdf-learning-assistant](https://github.com/Daredevil3210/pdf-learning-assistant)
+
+## 第 9 章上下文工程
+
+**学习中**。当前完成 ContextBuilder 的基础用法以及与 MemoryTool、RAGTool 的联合实验。
+
+| 示例 | 观察重点 |
+| --- | --- |
+| [01 ContextBuilder 基础](chapter9/01_context_builder_basic.py) | 通过系统指令与对话历史构建结构化上下文，再交给 LLM 生成回答。 |
+| [01 ContextBuilder + Memory / RAG](chapter9/01_context_builder_memory_rag.py) | 写入语义记忆和情景记忆，收集记忆、知识库检索结果和历史对话，按预算构建上下文并直接打印。 |
+
+### ContextBuilder 的四个阶段
+
+| 阶段 | 本次学习理解 |
+| --- | --- |
+| Gather（收集） | 获取任务指令、相关记忆、RAG 文档片段和最近对话。 |
+| Select（筛选） | 按查询关键词重合度与新近性排序，结合相关性阈值和 Token 预算选择候选信息。 |
+| Structure（结构化） | 将选中的信息整理为角色约束、任务、记忆、证据、对话历史与输出要求。 |
+| Compress（压缩） | 当上下文超出预算时，依据本版本的按行截断策略保留可容纳的内容。 |
+
+实验使用最大 3000 Token 和 20% 预留比例，可用上下文预算约 2400 Token。HelloAgents 0.2.9 的 ContextBuilder 使用空格分词计算关键词重合度。中文查询在 `min_relevance=0.2` 时可能过滤掉已召回的记忆或历史信息，调为 `0.0` 可以观察相关性筛选的影响。新示例通过一个兼容子类把 ContextBuilder 调用的 `execute()` 接口转发到 MemoryTool 的 `run()` 方法。
 
 学习快照见 [GitHub Releases](https://github.com/Daredevil3210/hello-agents-learning/releases)。
 
@@ -158,7 +181,7 @@ py -3.13 -m venv .venv
 继续使用本章独立环境。以下命令在前述 chapter8 目录中执行，安装本地 Ollama 嵌入服务方案所需的文档解析依赖与 Gradio。
 
 ```powershell
-& ./.venv/Scripts/python.exe -m pip install "hello-agents[memory]==0.2.9" "qdrant-client==1.15.1" "markitdown[pdf,docx,pptx,xls,xlsx]==0.1.10" pypdf pdfminer.six "gradio==4.44.1" "gradio-client==1.3.0" "huggingface-hub==0.36.2"
+& ./.venv/Scripts/python.exe -m pip install "hello-agents[memory]==0.2.9" "qdrant-client==1.15.1" "markitdown[pdf,docx,pptx,xls,xlsx]==0.1.10" pypdf pdfminer.six "gradio==4.44.1" "gradio-client==1.3.0" "huggingface-hub==0.36.2" "pydantic==2.10.6" "fastapi==0.163.2" "starlette==0.52.1"
 & ./.venv/Scripts/python.exe -X utf8 04_RAGTool_MarkItDown_Pipeline.py
 & ./.venv/Scripts/python.exe -X utf8 05_RAGTool_Advanced_Search.py
 ```
@@ -171,7 +194,21 @@ py -3.13 -m venv .venv
 & ./.venv/Scripts/python.exe -X utf8 "11_Q&A_Assistant.py"
 ```
 
-浏览器访问 http://127.0.0.1:7860 可体验 PDF 问答、笔记与学习报告。知识库目录、上传文件生成的内容和报告仅保存在本机，相关路径已加入 Git 忽略规则。
+浏览器访问 http://127.0.0.1:7860 可体验 PDF 问答、笔记与学习报告。上述版本同时解决旧版 Gradio 与新版 Pydantic 的 JSON Schema 兼容问题，以及新版 Starlette 的模板接口兼容问题。知识库目录、上传文件生成的内容和报告仅保存在本机，相关路径已加入 Git 忽略规则。
+
+### 运行第 9 章 ContextBuilder 示例
+
+本章复用第 8 章的 HelloAgents 0.2.9、Qdrant、Neo4j、Ollama 和 DeepSeek 配置。先按第 8 章说明创建虚拟环境与启动服务，在 chapter9 目录自行配置本地 `.env`，沿用第 8 章的模型、数据库与嵌入配置。可设置 `QDRANT_COLLECTION=chapter9_context_vectors` 使记忆向量使用独立集合。示例还会为 RAG 创建专用集合及命名空间。
+
+从仓库根目录打开 PowerShell。
+
+```powershell
+Set-Location chapter9
+& ../chapter8/.venv/Scripts/python.exe -X utf8 01_context_builder_basic.py
+& ../chapter8/.venv/Scripts/python.exe -X utf8 01_context_builder_memory_rag.py
+```
+
+第二个示例已验证 Qdrant、Neo4j 和嵌入模型的初始化、两条记忆写入与检索，以及最终的结构化上下文输出。新 RAG 知识库初始为空，添加相关文档后才会检索到文档证据。两份示例均需配置 LLM，RAG 的高级检索也可能产生 API 费用。密钥、知识库和记忆数据库保存在本机。
 
 ## 来源和许可
 

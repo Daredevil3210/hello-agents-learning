@@ -1,0 +1,9 @@
+.env*
+.venv/
+venv/
+__pycache__/
+memory_data/
+knowledge_base/
+*.db
+*.db-wal
+*.db-shm
